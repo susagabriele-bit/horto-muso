@@ -5,7 +5,7 @@ from collections import deque
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageFilter, ImageOps
 
 src, out = Path(sys.argv[1]), Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
@@ -73,6 +73,23 @@ for name, box in RITAGLI.items():
     r = Image.open(sorgente).convert("RGB").crop(box)
     r.save(out / f"{name}.jpg", quality=84, optimize=True, progressive=True)
     r.save(out / f"{name}.webp", quality=82, method=6)
+    print(name, r.size)
+
+# --- Foto al campo grandi (dal telefono): ritaglio 3:2 come le slide del carosello, due larghezze, senza EXIF ---
+GRANDI = {
+    "squadra-campo-3": (0, 20, 2016, 1364),
+    "squadra-campo-4": (0, 140, 2576, 1857),
+    "squadra-campo-5": (500, 520, 2140, 1613),
+}
+for name, box in GRANDI.items():
+    sorgente = src / f"{name}.jpeg"
+    if not sorgente.exists():
+        continue
+    r = ImageOps.exif_transpose(Image.open(sorgente)).convert("RGB").crop(box)
+    for width in (1536, 960):
+        w = r.resize((width, round(r.height * width / r.width)), Image.LANCZOS)
+        w.save(out / f"{name}-{width}.jpg", quality=80, optimize=True, progressive=True)
+        w.save(out / f"{name}-{width}.webp", quality=78, method=6)
     print(name, r.size)
 
 # --- Icona per la schermata Home dell'iPhone: quadrata, sfondo pieno, gli angoli li arrotonda iOS ---
